@@ -8,6 +8,13 @@ anticodon reads CUG (5'-CAG-3') but whose body is serine-type. tRNAscan-SE 2.0 s
 predicted tRNA against isotype-specific covariance models independently of its anticodon
 (--detail: "Isotype CM", "Isotype Score", note "IPD" on disagreement). This module parses
 that output and applies the pre-registered reading rules. It has no network or tool calls.
+
+Addendum A7.8 (2026-12-02): the first A7 run showed that this tRNAscan-SE build does not fill
+the "Isotype CM" table column; it reports each tRNA's best-scoring isotype model in the Note
+field instead (for example "Ser 96.7 IPD:-14.00"). That best-scoring isotype model is exactly
+the quantity A7.2 defined as the tRNA's isotype. body_class now reads it from the Note when the
+column is blank, which is faithful to the registered method; body_class_column_only keeps the
+original column-only behaviour callable so the first run's grade stays reproducible.
 """
 
 import re
@@ -19,6 +26,13 @@ CUG_ANTICODONS = ("CAG", "TAG")
 # Euplotes macronuclear telomeres are C4A4 repeats (G-strand T4G4).
 TELOMERE_MOTIFS = ("CCCCAAAACCCC", "GGGGTTTTGGGG")
 TELOMERE_WINDOW = 100
+
+# tRNAscan-SE 2.0 eukaryotic isotype-model names (the 20 amino acids plus the special models).
+# A Note begins with one of these when it reports the best-scoring isotype model for a tRNA.
+ISOTYPES = frozenset((
+    "Ala", "Arg", "Asn", "Asp", "Cys", "Gln", "Glu", "Gly", "His", "Ile", "Leu", "Lys", "Met",
+    "Phe", "Pro", "Ser", "Thr", "Trp", "Tyr", "Val", "SeC", "iMet", "fMet", "Sup", "Undet",
+))
 
 
 def _int(x, default=0):
@@ -37,6 +51,19 @@ def _float(x):
 
 def _dna(s):
     return (s or "").strip().upper().replace("U", "T")
+
+
+def isotype_from_note(note):
+    """The best-scoring isotype model tRNAscan-SE reports in a Note, or "" if none.
+
+    A --detail Note that carries the isotype starts with the isotype-model name and its bit
+    score, e.g. "Ser 96.7 IPD:-14.00" or "Leu 99.2". A bare note such as "IPD" or "pseudo"
+    carries no isotype and returns "". This is the quantity A7.2 defines as the tRNA's isotype.
+    """
+    toks = (note or "").split()
+    if len(toks) >= 2 and toks[0] in ISOTYPES and _float(toks[1]) is not None:
+        return toks[0]
+    return ""
 
 
 def parse_row(fields, detail):
@@ -147,8 +174,15 @@ def is_pseudo(row):
     return "pseudo" in (row.get("note") or "").lower()
 
 
-def body_class(row):
+def isotype_of(row):
+    """The tRNA's isotype: the --detail Isotype CM column, or the Note's best model if blank."""
     iso = (row.get("isotype_cm") or "").strip()
+    if iso:
+        return iso
+    return isotype_from_note(row.get("note") or "")
+
+
+def _class(iso):
     if not iso:
         return "no-isotype"
     if iso == "Leu":
@@ -156,6 +190,16 @@ def body_class(row):
     if iso == "Ser":
         return "Ser-type"
     return "other:" + iso
+
+
+def body_class(row):
+    """Body class from the tRNA's isotype (column, else Note; A7.2, corrected in A7.8)."""
+    return _class(isotype_of(row))
+
+
+def body_class_column_only(row):
+    """The original A7 body class: Isotype CM column only (kept callable; the first run used it)."""
+    return _class((row.get("isotype_cm") or "").strip())
 
 
 def summarize(rows, contigs=None, struct=None):
@@ -179,6 +223,7 @@ def summarize(rows, contigs=None, struct=None):
             "anticodon": r["anticodon"],
             "isotype_cm": r["isotype_cm"],
             "isotype_score": r["isotype_score"],
+            "isotype": isotype_of(r),
             "inf_score": r["inf_score"],
             "note": r["note"],
             "pseudo": is_pseudo(r),
@@ -214,6 +259,37 @@ def summarize(rows, contigs=None, struct=None):
         "tag_ser": sum(1 for d in tag if d["body"] == "Ser-type"),
         "decoders": decoders,
     }
+
+
+def summary_from_decoders(summary):
+    """Recompute the CUG-reading counts of a stored summary with the current body_class.
+
+    The decoders list in a results file carries each CUG-reading tRNA's note and telomere flag,
+    so the A7.8-corrected counts can be derived from an already-written trna_results.json
+    without re-running tRNAscan-SE. Returns a new summary dict (decoders' body re-evaluated).
+    """
+    if summary is None:
+        return None
+    decoders = []
+    for d in summary.get("decoders", []):
+        nd = dict(d)
+        nd["isotype"] = isotype_of(d)
+        nd["body"] = body_class(d)
+        decoders.append(nd)
+    live = [d for d in decoders if not d.get("pseudo")]
+    cag = [d for d in live if d["anticodon"] == "CAG"]
+    tag = [d for d in live if d["anticodon"] == "TAG"]
+    out = dict(summary)
+    out["decoders"] = decoders
+    out["cag"] = len(cag)
+    out["cag_leu"] = sum(1 for d in cag if d["body"] == "Leu-type")
+    out["cag_ser"] = sum(1 for d in cag if d["body"] == "Ser-type")
+    out["cag_ser_telomere"] = sum(1 for d in cag if d["body"] == "Ser-type" and d.get("telomere"))
+    out["cag_other"] = sum(1 for d in cag if d["body"] not in ("Leu-type", "Ser-type"))
+    out["tag"] = len(tag)
+    out["tag_leu"] = sum(1 for d in tag if d["body"] == "Leu-type")
+    out["tag_ser"] = sum(1 for d in tag if d["body"] == "Ser-type")
+    return out
 
 
 def grade_positive(summary):

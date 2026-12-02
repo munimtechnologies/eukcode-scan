@@ -1,0 +1,70 @@
+{
+ "addendum": "A7.8",
+ "source": "trna_results.json",
+ "method": "body class from the tRNAscan-SE Note (best-scoring isotype model) when the Isotype CM column is blank; faithful to PREREGISTRATION_A7 A7.2. The first run read the blank column and reported P12 fail / method not validated.",
+ "grade": {
+  "P12": "pass",
+  "P12_detail": {
+   "calb": "pass",
+   "dhan": "pass"
+  },
+  "P13": "fail",
+  "P13_detail": {
+   "tthe": "fail"
+  },
+  "P14": {
+   "efoc": "cug-leu-supported"
+  },
+  "P15": {
+   "eaed": "no-cag-trna-leu-u34",
+   "ewoo": "cug-leu-supported"
+  },
+  "transcriptomes": {
+   "gklj": "no-cug-decoder-found",
+   "hbjk": "no-cug-decoder-found"
+  },
+  "notes": [
+   "P13 failed: Leu-type calls are not reliable in a ciliate genome.",
+   "No Ser-type CUG-reading tRNA in the TN1 genome while the CUG-Ser controls show theirs: P10K's table-12 label for Euplotes is not supported at the tRNA level."
+  ]
+ },
+ "counts": {
+  "calb": {"cag": 1, "cag_leu": 0, "cag_ser": 1, "cag_ser_telomere": 0, "cag_other": 0, "tag": 0, "tag_leu": 0, "tag_ser": 0},
+  "dhan": {"cag": 1, "cag_leu": 0, "cag_ser": 1, "cag_ser_telomere": 0, "cag_other": 0, "tag": 0, "tag_leu": 0, "tag_ser": 0},
+  "efoc": {"cag": 1, "cag_leu": 1, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 0, "tag": 2, "tag_leu": 1, "tag_ser": 0},
+  "tthe": {"cag": 2, "cag_leu": 1, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 1, "tag": 3, "tag_leu": 3, "tag_ser": 0},
+  "gklj": {"cag": 0, "cag_leu": 0, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 0, "tag": 0, "tag_leu": 0, "tag_ser": 0},
+  "hbjk": {"cag": 0, "cag_leu": 0, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 0, "tag": 0, "tag_leu": 0, "tag_ser": 0},
+  "ewoo": {"cag": 1, "cag_leu": 1, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 0, "tag": 1, "tag_leu": 1, "tag_ser": 0},
+  "eaed": {"cag": 0, "cag_leu": 0, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 0, "tag": 1, "tag_leu": 1, "tag_ser": 0}
+ },
+ "decoders": {
+  "calb": [
+   {"id": "c5.trna6", "anticodon": "CAG", "note": "Ser 96.7 IPD:-14.00", "isotype": "Ser", "body": "Ser-type", "telomere": false}
+  ],
+  "dhan": [
+   {"id": "c2.trna9", "anticodon": "CAG", "note": "Ser 94.8 IPD:-9.70", "isotype": "Ser", "body": "Ser-type", "telomere": false}
+  ],
+  "efoc": [
+   {"id": "c24700.trna1", "anticodon": "CAG", "note": "Leu 99.2", "isotype": "Leu", "body": "Leu-type", "telomere": true},
+   {"id": "c27255.trna1", "anticodon": "TAG", "note": "Arg 51.5 IPD:-3.30", "isotype": "Arg", "body": "other:Arg", "telomere": false},
+   {"id": "c28900.trna1", "anticodon": "TAG", "note": "Leu 98.6", "isotype": "Leu", "body": "Leu-type", "telomere": true}
+  ],
+  "tthe": [
+   {"id": "c632.trna2", "anticodon": "CAG", "note": "His 45.5 IPD:-55.90", "isotype": "His", "body": "other:His", "telomere": false},
+   {"id": "c806.trna1", "anticodon": "TAG", "note": "Leu 96.9", "isotype": "Leu", "body": "Leu-type", "telomere": false},
+   {"id": "c806.trna2", "anticodon": "TAG", "note": "Leu 96.9", "isotype": "Leu", "body": "Leu-type", "telomere": false},
+   {"id": "c806.trna3", "anticodon": "TAG", "note": "Leu 96.9", "isotype": "Leu", "body": "Leu-type", "telomere": false},
+   {"id": "c1030.trna1", "anticodon": "CAG", "note": "Leu 98.3", "isotype": "Leu", "body": "Leu-type", "telomere": false}
+  ],
+  "gklj": [],
+  "hbjk": [],
+  "ewoo": [
+   {"id": "c990.trna1", "anticodon": "TAG", "note": "Leu 100.0", "isotype": "Leu", "body": "Leu-type", "telomere": true},
+   {"id": "c22916.trna1", "anticodon": "CAG", "note": "Leu 96.0", "isotype": "Leu", "body": "Leu-type", "telomere": true}
+  ],
+  "eaed": [
+   {"id": "c8305.trna1", "anticodon": "TAG", "note": "Leu 97.4", "isotype": "Leu", "body": "Leu-type", "telomere": true}
+  ]
+ }
+}

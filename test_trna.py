@@ -14,15 +14,32 @@ HEAD_DETAIL = [
                "-----", "-----", "-------", "-------", "------"]),
 ]
 
+# A header with NO Isotype CM / Isotype Score columns, as the A7 run's tRNAscan-SE build wrote:
+# the best-scoring isotype model lands in the Note column instead (addendum A7.8).
+HEAD_NOISO = [
+    "\t".join(["Sequence", "", "tRNA", "Bounds", "tRNA", "Anti", "Intron Bounds", "Inf", ""]),
+    "\t".join(["Name    ", "tRNA #", "Begin", "End", "Type", "Codon", "Begin", "End", "Score", "Note"]),
+    "\t".join(["--------", "------", "-----", "------", "----", "-----", "-----", "----", "------", "------"]),
+]
+
 R_C1 = ["c1      ", "1", "100", "182", "Leu", "CAG", "0", "0", "78.2", "47.50", "30.70", "Leu", "124.9", ""]
 R_C2 = ["c2      ", "1", "500", "418", "Leu", "CAG", "0", "0", "60.1", "40.00", "20.10", "Ser", "95.0", "IPD"]
 R_C3T = ["c3      ", "2", "10", "90", "Leu", "TAG", "0", "0", "70.0", "45.0", "25.0", "Leu", "110.0", ""]
 R_C3P = ["c3      ", "3", "200", "280", "Leu", "CAG", "0", "0", "30.0", "20.0", "10.0", "Leu", "60.0", "pseudo"]
 R_C4 = ["c4      ", "1", "5", "80", "Ala", "TGC", "0", "0", "67.1", "46.20", "20.90", "Ala", "77.1", ""]
 
+# Real A7-run shape: 10 fields, blank Isotype CM, isotype in the Note (observed values).
+N_SER = ["c5", "6", "66464", "66383", "Leu", "CAG", "0", "0", "68.9", "Ser 96.7 IPD:-14.00"]
+N_LEU = ["c24700", "1", "170", "92", "Leu", "CAG", "0", "0", "69.5", "Leu 99.2"]
+N_HIS = ["c632", "2", "44971", "44900", "Leu", "CAG", "0", "0", "44.3", "His 45.5 IPD:-55.90"]
+
 
 def table(*rows):
     return "\n".join(HEAD_DETAIL + ["\t".join(r) for r in rows]) + "\n"
+
+
+def table_noiso(*rows):
+    return "\n".join(HEAD_NOISO + ["\t".join(r) for r in rows]) + "\n"
 
 
 def summary_of(*rows, contigs=None):
@@ -58,6 +75,44 @@ class ParseTableTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["isotype_cm"], "Ser")
         self.assertEqual(trna.body_class(rows[0]), "Ser-type")
+
+
+class NoteIsotypeTests(unittest.TestCase):
+    """Addendum A7.8: the isotype is read from the Note when the column is blank."""
+
+    def test_isotype_from_note(self):
+        self.assertEqual(trna.isotype_from_note("Ser 96.7 IPD:-14.00"), "Ser")
+        self.assertEqual(trna.isotype_from_note("Leu 99.2"), "Leu")
+        self.assertEqual(trna.isotype_from_note("His 45.5 IPD:-55.90"), "His")
+        self.assertEqual(trna.isotype_from_note("IPD"), "")
+        self.assertEqual(trna.isotype_from_note("pseudo"), "")
+        self.assertEqual(trna.isotype_from_note(""), "")
+        self.assertEqual(trna.isotype_from_note("Leu notanumber"), "")
+
+    def test_note_fallback_classes(self):
+        rows = trna.parse_table(table_noiso(N_SER, N_LEU, N_HIS))
+        self.assertEqual([r["isotype_cm"] for r in rows], ["", "", ""])
+        self.assertEqual([r["note"] for r in rows],
+                         ["Ser 96.7 IPD:-14.00", "Leu 99.2", "His 45.5 IPD:-55.90"])
+        self.assertEqual(trna.body_class(rows[0]), "Ser-type")
+        self.assertEqual(trna.body_class(rows[1]), "Leu-type")
+        self.assertEqual(trna.body_class(rows[2]), "other:His")
+
+    def test_column_only_reproduces_the_bug(self):
+        # The original A7 grading read the blank column and missed the Note; kept callable.
+        row = trna.parse_table(table_noiso(N_SER))[0]
+        self.assertEqual(trna.body_class_column_only(row), "no-isotype")
+        self.assertEqual(trna.body_class(row), "Ser-type")
+
+    def test_column_takes_precedence_over_note(self):
+        row = {"isotype_cm": "Leu", "note": "Ser 96.7 IPD:-14.00"}
+        self.assertEqual(trna.isotype_of(row), "Leu")
+        self.assertEqual(trna.body_class(row), "Leu-type")
+
+    def test_positive_control_passes_from_note(self):
+        s = trna.summarize(trna.parse_table(table_noiso(N_SER)))
+        self.assertEqual((s["cag"], s["cag_ser"], s["cag_leu"]), (1, 1, 0))
+        self.assertEqual(trna.grade_positive(s), "pass")
 
 
 class StructAndContigTests(unittest.TestCase):
@@ -146,6 +201,66 @@ class SummaryAndGradeTests(unittest.TestCase):
         self.assertEqual(g["P12"], "fail")
         self.assertEqual(g["P13"], "not run")
         self.assertTrue(g["notes"][0].startswith("P12 did not pass"))
+
+
+def _dec(anticodon, note, telomere=False, pseudo=False):
+    # A decoder as written into trna_results.json by the first A7 run: body was "no-isotype"
+    # then (the column-only bug); the isotype is recoverable from the note (A7.8).
+    return {"anticodon": anticodon, "note": note, "isotype_cm": "", "isotype_score": None,
+            "pseudo": pseudo, "telomere": telomere, "body": "no-isotype"}
+
+
+def _stored(*decoders):
+    return {"cag": 0, "cag_leu": 0, "cag_ser": 0, "cag_ser_telomere": 0, "cag_other": 0,
+            "tag": 0, "tag_leu": 0, "tag_ser": 0, "decoders": list(decoders)}
+
+
+class RegradeFromDecodersTests(unittest.TestCase):
+    """A7.8: re-grade the already-written trna_results.json without re-running the tool."""
+
+    def test_summary_from_decoders_recovers_ser(self):
+        s = trna.summary_from_decoders(_stored(_dec("CAG", "Ser 96.7 IPD:-14.00")))
+        self.assertEqual((s["cag"], s["cag_ser"], s["cag_leu"]), (1, 1, 0))
+        self.assertEqual(s["decoders"][0]["body"], "Ser-type")
+
+    def test_summary_from_decoders_telomere(self):
+        s = trna.summary_from_decoders(_stored(_dec("CAG", "Ser 96.7", telomere=True)))
+        self.assertEqual(s["cag_ser_telomere"], 1)
+        self.assertEqual(trna.euplotes_outcome(s), "candidate")
+
+    def test_summary_from_decoders_none(self):
+        self.assertIsNone(trna.summary_from_decoders(None))
+
+    def test_corrected_grade_matches_the_run(self):
+        # Exactly the CUG-reading tRNAs that the eukcode-trna-v1 run wrote (notes verbatim).
+        sfd = trna.summary_from_decoders
+        results = {
+            "calb": {"role": "positive", "summary": sfd(_stored(_dec("CAG", "Ser 96.7 IPD:-14.00")))},
+            "dhan": {"role": "positive", "summary": sfd(_stored(_dec("CAG", "Ser 94.8 IPD:-9.70")))},
+            "tthe": {"role": "negative", "summary": sfd(_stored(
+                _dec("CAG", "His 45.5 IPD:-55.90"), _dec("CAG", "Leu 98.3"),
+                _dec("TAG", "Leu 96.9"), _dec("TAG", "Leu 96.9"), _dec("TAG", "Leu 96.9")))},
+            "efoc": {"role": "main", "summary": sfd(_stored(
+                _dec("CAG", "Leu 99.2", telomere=True), _dec("TAG", "Arg 51.5 IPD:-3.30"),
+                _dec("TAG", "Leu 98.6", telomere=True)))},
+            "ewoo": {"role": "euplotes", "summary": sfd(_stored(
+                _dec("TAG", "Leu 100.0", telomere=True), _dec("CAG", "Leu 96.0", telomere=True)))},
+            "eaed": {"role": "euplotes", "summary": sfd(_stored(_dec("TAG", "Leu 97.4", telomere=True)))},
+            "gklj": {"role": "transcriptome", "summary": sfd(_stored())},
+            "hbjk": {"role": "transcriptome", "summary": sfd(_stored())},
+        }
+        g = trna.grade_a7(results)
+        self.assertEqual(g["P12"], "pass")
+        self.assertEqual(g["P12_detail"], {"calb": "pass", "dhan": "pass"})
+        self.assertEqual(g["P13"], "fail")
+        self.assertEqual(g["P13_detail"], {"tthe": "fail"})
+        self.assertEqual(g["P14"], {"efoc": "cug-leu-supported"})
+        self.assertEqual(g["P15"], {"ewoo": "cug-leu-supported", "eaed": "no-cag-trna-leu-u34"})
+        self.assertEqual(g["transcriptomes"],
+                         {"gklj": "no-cug-decoder-found", "hbjk": "no-cug-decoder-found"})
+        self.assertEqual(len(g["notes"]), 2)
+        self.assertTrue(g["notes"][0].startswith("P13 failed"))
+        self.assertIn("not supported at the tRNA level", g["notes"][1])
 
 
 if __name__ == "__main__":

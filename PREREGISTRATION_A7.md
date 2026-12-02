@@ -82,3 +82,51 @@ before they are first reported.
 storage and deleted after each scan, nothing written to the shared data volume, at most 90
 minutes per input. Inputs run in the order of `trna_cases.json` (controls and the main test
 first), so a time-out late in the run still leaves P12-P14 gradable.
+
+---
+
+## Addendum A7.8 (2026-12-02): a parsing fix and the corrected A7 grade
+
+**What happened.** `eukcode-trna-v1` finished on 2026-12-02 (job 605294ab47a6, run on the
+Dell, ~3.1 h, peak 0.16 GB). The install smoke test found the human Leu-CAG tRNA and all eight
+inputs scanned cleanly (exit 0). As first graded, **P12 failed**: no positive control showed a
+Ser-type CAG tRNA, so A7 reported "method not validated for this question".
+
+**Why the first grade was wrong.** The failure was in our own code, not in tRNAscan-SE or the
+biology. `body_class` read each tRNA's isotype from the `Isotype CM` table column (A7.2). This
+tRNAscan-SE build left that column blank and instead wrote each tRNA's best-scoring isotype
+model into the `Note` field, for example `Ser 96.7 IPD:-14.00` for the *Candida* CAG tRNA and
+`Leu 99.2` for the *E. focardii* CAG tRNA. That best-scoring isotype model is exactly the
+quantity A7.2 defines as the tRNA's isotype, and our parser had already captured it in `note`;
+`body_class` just never read it, so every tRNA was scored `no-isotype`.
+
+**The correction (faithful to A7.2).** `body_class` now reads the isotype from `Note` when the
+column is blank (`eukcode.trna.isotype_from_note`, `isotype_of`); when the column is filled, as
+A7.2 assumed, behaviour is unchanged. The original column-only rule stays callable as
+`body_class_column_only`, and the first run's frozen output is kept in `results/a7/`. The scan
+is unchanged, so re-grading reads the same measurement correctly; `grade_a7_corrected.py`
+re-derives the grade from the written `trna_results.json` with no new compute
+(`results/a7/a7_corrected_grade.json`). This is a transparent post-hoc correction, disclosed as
+such, not the pre-registered first grade. Unit tests now include the real, blank-column output
+shape so the gap cannot recur.
+
+**The corrected grade.** P12 **pass** (both *Candida* and *Debaryomyces* show a Ser-type CAG
+tRNA, 96.7 and 94.8 bits). P13 **fail** (one of the two *Tetrahymena* CAG tRNAs scores best as
+His, 45.5 bits, with a large anticodon disagreement, not Leu; no spurious Ser). P14, the main
+test, *E. focardii* TN1 = **`cug-leu-supported`** (one Leu-type CAG tRNA, 99.2 bits; no
+Ser-type CUG reader). P15: *E. woodruffi* = `cug-leu-supported`; *E. aediculatus* =
+`no-cag-trna-leu-u34` (a Leu-type TAG/U34 reader, no CAG tRNA). Both TN1 transcriptomes =
+`no-cug-decoder-found` (poly(A)-selected, as A7.3 expected). With P12 passed and TN1 in class 3,
+the pre-registered statement (A7.4) applies: **P10K's table-12 (CUG = Ser) label for *Euplotes*
+is not supported at the tRNA level; the CUG reader is leucine-type, as in the standard code and
+the negative control, and unlike the CUG = Ser yeasts.** This matches the established view that
+ciliate code changes reassign stop codons (*Euplotes*: UGA = Cys/Sec), not CUG. The lead is
+best read as a P10K annotation artifact, not a new sense-codon reassignment.
+
+**Scope.** A7.8 fixes one line of evidence (tRNA gene content). It does not replace the Codetta
+codon-usage test (A6.4), which measures what amino acid sits at CUG positions and has not yet
+run. No research article is published on this control: it confirms known biology and corrects a
+single database label, which is below this project's bar for a published finding. The value of
+A7.8 is a corrected, control-validated isotype classifier for the main screen, where correctly
+telling a Ser-type from a Leu-type CUG reader matters for finding a genuinely new code outside
+the ciliates.
