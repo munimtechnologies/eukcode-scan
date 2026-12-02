@@ -22,6 +22,15 @@ The catalogue was compiled on 2026-11-17 from these reviews and papers (refs the
   [NCBI]        NCBI translation tables, https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi
 It is a starting point, not ground truth: every non-'known_taxon' candidate still gets a
 manual literature check, including the 2025 Current Biology review (S0960-9822(25)01302-8).
+
+Addendum A9 (2026-12-02) added the entries marked "added": "A9", from
+  [Maturova2026] Maturova, Zarsky & Elias, bioRxiv doi:10.64898/2026.11.04.764322 (posted
+                 2026-11-06), "An unprecedented codon reassignment and two new genetic code
+                 variants in ciliates";
+  [Chen2023]     Chen et al., Mol Biol Evol 40:msad064 (2023), stop/Arg UGA in spirotrichs.
+These codes were published while every eukcode job was still queued, so a hit on them is
+"known" from that date on, never new. `pre_a9_catalogue()` gives the catalogue as it stood
+before A9, so that a report can say how the screen would have classified a call before.
 """
 
 from .codes import CODONS, NONCALL, compare, known_tables, normalize_codon
@@ -85,9 +94,26 @@ CATALOGUE = [
      "changes": {"CTG": "S"}, "source": "NCBI table 12", "note": "CUG-Ser1 and CUG-Ser2 clades"},
     {"id": "yeast-CUG-A", "clade": "Saccharomycotina", "taxa": ["Pachysolen"],
      "changes": {"CTG": "A"}, "source": "NCBI table 26", "note": ""},
+    # --- added by addendum A9 (2026-12-02): ciliate codes published 2026-11-06 ---
+    {"id": "balantidium-UGA-L", "clade": "Ciliophora", "taxa": ["Balantidium ctenopharyngodoni"],
+     "changes": {"TGA": "L"}, "source": "Maturova2026", "added": "A9",
+     "note": "litostomatean; UAA and UAG stay stops; first UGA=Leu reported in any organism. "
+             "Other litostomateans examined there use the standard code"},
+    {"id": "licnophora-UAA-E-UAG-Q", "clade": "Ciliophora", "taxa": ["Licnophora", "Licnophoridae"],
+     "changes": {"TAA": "E", "TAG": "Q"}, "source": "Maturova2026", "added": "A9",
+     "note": "UAA and UAG read as different amino acids; UGA is Arg/stop (entry spirotrich-UGA-R)"},
+    {"id": "spirotrich-UGA-R", "clade": "Ciliophora",
+     "taxa": ["Licnophora", "Licnophoridae", "Uronychia", "Aspidisca", "Certesia"],
+     "changes": {"TGA": "R"}, "source": "Chen2023; Maturova2026", "added": "A9",
+     "note": "stop/Arg homonymy (UGA also ends genes); weak Codetta support; no UGA tRNA found"},
 ]
 
 CLASS_ORDER = ["known_taxon", "known_in_clade", "known_elsewhere", "unreported_type"]
+
+
+def pre_a9_catalogue():
+    """The catalogue as registered before addendum A9 (entries without "added")."""
+    return [e for e in CATALOGUE if not e.get("added")]
 
 
 def lineage_names(lineage, organism=""):
@@ -104,12 +130,16 @@ def lineage_names(lineage, organism=""):
     return names
 
 
-def classify_change(codon, aa, lineage, organism=""):
-    """Classify one codon -> amino acid change. Returns {'class': ..., 'entries': [ids]}."""
+def classify_change(codon, aa, lineage, organism="", catalogue=None):
+    """Classify one codon -> amino acid change. Returns {'class': ..., 'entries': [ids]}.
+
+    `catalogue` defaults to the full CATALOGUE; pass pre_a9_catalogue() to classify a call
+    as the screen would have before addendum A9.
+    """
     codon = normalize_codon(codon)
     aa = aa.upper()
     names = lineage_names(lineage, organism)
-    same = [e for e in CATALOGUE if e["changes"].get(codon) == aa]
+    same = [e for e in (CATALOGUE if catalogue is None else catalogue) if e["changes"].get(codon) == aa]
     hit = [e["id"] for e in same if names.intersection(e["taxa"])]
     if hit:
         return {"class": "known_taxon", "entries": hit}

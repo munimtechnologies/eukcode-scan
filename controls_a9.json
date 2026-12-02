@@ -1,0 +1,18 @@
+{
+  "addendum": "A9",
+  "registered": "2026-12-02",
+  "note": "Addendum A9 controls for run_pilot.py (Codetta, 8 Mb seeded chunk sample, seed 0). Pinned accessions only. 'table' is the NCBI table NCBI Taxonomy gave on 2026-12-02 (efetch db=taxonomy). 'a9' says how grade_a9.py uses the result: P22 (graded), P24 (graded) or exploratory (reported, never graded). The P1-P4 block that run_pilot.py writes for this file grades nothing and is ignored. Codes and claims from Maturova, Zarsky & Elias, bioRxiv 10.64898/2026.11.04.764322 (posted 2026-11-06).",
+  "controls": [
+    {"label": "bcte", "taxa": ["Balantidium ctenopharyngodoni"], "accession": "GCA_036325645.1", "table": 1, "diagnostic": {"TGA": "L"}, "cap_mb": 8, "role": "main", "group": "Litostomatea (UGA=Leu per Maturova2026)", "a9": "P22",
+     "lineage": "cellular organisms; Eukaryota; Sar; Alveolata; Ciliophora; Intramacronucleata; Litostomatea; Trichostomatia; Vestibuliferida; Balantidiidae; Balantidium"},
+    {"label": "ecau", "taxa": ["Entodinium caudatum"], "accession": "GCA_002087855.3", "table": 1, "diagnostic": {}, "cap_mb": 8, "role": "main", "group": "Litostomatea (standard per Maturova2026)", "a9": "P24",
+     "lineage": "cellular organisms; Eukaryota; Sar; Alveolata; Ciliophora; Intramacronucleata; Litostomatea; Trichostomatia; Entodiniomorphida; Ophryoscolecidae; Entodinium"},
+    {"label": "ipro", "taxa": ["Isotricha prostoma"], "accession": "GCA_023807205.1", "table": 1, "diagnostic": {}, "cap_mb": 8, "role": "main", "group": "Litostomatea (standard per Maturova2026)", "a9": "P24",
+     "lineage": "cellular organisms; Eukaryota; Sar; Alveolata; Ciliophora; Intramacronucleata; Litostomatea; Trichostomatia; Vestibuliferida; Isotrichidae; Isotricha"},
+    {"label": "uset", "taxa": ["Uronychia setigera"], "accession": "GCA_021439965.1", "table": 6, "diagnostic": {}, "cap_mb": 8, "role": "main", "group": "Spirotrichea (UGA Arg/stop per Chen2023, Maturova2026)", "a9": "exploratory",
+     "lineage": "cellular organisms; Eukaryota; Sar; Alveolata; Ciliophora; Intramacronucleata; Spirotrichea; Hypotrichia; Euplotida; Uronychiidae; Uronychia"},
+    {"label": "cqua", "taxa": ["Certesia quadrinucleata"], "accession": "GCA_021439955.1", "table": 6, "diagnostic": {}, "cap_mb": 8, "role": "main", "group": "Spirotrichea (weak UGA=Arg signal per Maturova2026)", "a9": "exploratory",
+     "lineage": "cellular organisms; Eukaryota; Sar; Alveolata; Ciliophora; Intramacronucleata; Spirotrichea; Hypotrichia; Euplotida; Certesiidae; Certesia"}
+  ],
+  "census_groups": []
+}
