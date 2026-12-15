@@ -1,0 +1,31 @@
+{
+  "addendum": "A10",
+  "registered": "2026-12-15",
+  "report_url": "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/taxon/{taxon}/dataset_report?page_size=100&filters.assembly_source=genbank",
+  "groups": [
+    {"id": "orphans", "taxa": ["CRuMs", "Apusozoa", "Breviatea", "Malawimonadida", "Ancyromonadida", "Hemimastigophora", "Telonemia", "Picozoa", "Rhodelphea", "Provora"]},
+    {"id": "metamonada", "taxa": ["Metamonada"]},
+    {"id": "rhizaria", "taxa": ["Rhizaria"]},
+    {"id": "amoebozoa", "taxa": ["Amoebozoa"]},
+    {"id": "haptista", "taxa": ["Haptista"]},
+    {"id": "cryptophyceae", "taxa": ["Cryptophyceae"]},
+    {"id": "discoba", "taxa": ["Discoba"]}
+  ],
+  "min_bp": 5000000,
+  "max_bp": 400000000,
+  "max_per_genus": 2,
+  "known_variant_genera": {
+    "Blastocrithidia": {"changes": {"TAA": "E", "TAG": "E", "TGA": "W"}, "catalogue": "blastocrithidia"},
+    "Spironucleus": {"changes": {"TAA": "Q", "TAG": "Q"}, "catalogue": "hexamitin-UAR-Q"},
+    "Hexamita": {"changes": {"TAA": "Q", "TAG": "Q"}, "catalogue": "hexamitin-UAR-Q"},
+    "Trepomonas": {"changes": {"TAA": "Q", "TAG": "Q"}, "catalogue": "hexamitin-UAR-Q"},
+    "Streblomastix": {"changes": {"TAA": "Q", "TAG": "Q"}, "catalogue": "streblomastix-UAR-Q"},
+    "Iotanema": {"changes": {"TAG": "Q"}, "catalogue": "iotanema-UAG-Q"}
+  },
+  "standard_control_genera": ["Leishmania", "Trypanosoma", "Giardia", "Dictyostelium", "Entamoeba", "Naegleria", "Acanthamoeba", "Trichomonas", "Monocercomonoides", "Guillardia", "Bigelowiella", "Emiliania"],
+  "census_checked_2026_12_15": {
+    "note": "total_count of GenBank assemblies per taxon name, read from the same endpoint on 2026-12-15 (planning only; the job takes its own census)",
+    "Discoba": 384, "Metamonada": 78, "Rhizaria": 74, "Amoebozoa": 109, "Haptista": 22, "Cryptophyceae": 19,
+    "CRuMs": 2, "Apusozoa": 1, "Breviatea": 1, "Malawimonadida": 1, "Ancyromonadida": 0, "Telonemia": 0
+  }
+}
